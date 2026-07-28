@@ -1,9 +1,60 @@
-NakedMoleRat is a lightweight CLI utility designed to safely bridge the gap between digital secrets and physical paper. Standard text backups are vulnerable to optical lookalike errors (O vs 0), ink bleed, and physical degradation.
+# NakedMoleRat
+
+NakedMoleRat is a lightweight CLI utility designed to safely bridge the gap
+between digital secrets and physical paper. Standard text backups are
+vulnerable to optical lookalike errors (O vs 0), ink bleed, and physical
+degradation.
 
 NakedMoleRat solves this using a strict three-layer pipeline:
 
-Storage: Data is encrypted with AES-256-GCM (via PBKDF2).
+1. **Storage** — data is encrypted with AES-256-GCM, the key derived from
+   your password with PBKDF2-HMAC-SHA256 (600k iterations, random salt).
+2. **Resilience** — ciphertext is wrapped in Reed-Solomon error-correcting
+   codes (80 parity bytes per 255-byte codeword) to survive ~15% physical
+   paper degradation or scanner artifacts — more where damage is flagged as
+   erasures.
+3. **Transport** — the payload is encoded with a deterministically shuffled,
+   homoglyph-free Base58 alphabet (shuffled via HKDF-SHA256 from your seed
+   string). Each byte becomes exactly two characters, so one damaged
+   character damages only one byte.
+4. **Paper layout** — 12 groups of 5 characters per line (75 printed
+   columns), each line prefixed with its line number. The decoder
+   reassembles the stream by line label, so a line the scanner skips or
+   tears becomes a run of *erasures* at a known offset — which Reed-Solomon
+   corrects at twice the efficiency of ordinary errors. Duplicate or
+   wrong-length lines are likewise erased rather than misaligning the
+   stream.
 
-Resilience: Ciphertext is wrapped in Reed-Solomon error-correcting codes to survive up to 15% physical paper degradation or scanner artifacts.
+## Usage
 
-Transport: The payload is encoded using a deterministically shuffled, homoglyph-free Base58 alphabet (via HKDF) to ensure 100% OCR reliability while defeating automated visual surveillance.
+```bash
+pip install .
+
+nakedmolerat encode -i secret.key -o backup.txt -p "correct horse" -s "my-seed"
+# print backup.txt, store it somewhere safe
+
+# later, after OCR-scanning the printout back to scan.txt:
+nakedmolerat decode -i scan.txt -o recovered.key -p "correct horse" -s "my-seed"
+```
+
+You need **both** the password and the seed to recover the data. Omit `-p`
+to be prompted securely instead of putting the password in shell history.
+
+## Printing tips
+
+- **Use a monospaced font** (Courier New, Consolas, Roboto Mono) at 12pt or
+  larger. Proportional fonts cram characters together and ink bleed will
+  quickly eat through the error-correction budget.
+- Disable justification and automatic line wrapping; every backup line is at
+  most 80 columns wide on purpose.
+- Laser printers beat inkjets for archival life; plain high-quality paper
+  beats glossy for OCR contrast.
+- Keep the `#` header lines: they record the exact character count, which
+  lets the decoder recover even when the *last* line of the scan is lost.
+
+## Development
+
+```bash
+pip install -e '.[dev]'
+pytest
+```
