@@ -46,6 +46,32 @@ def decode(input_path, output_path, password, seed):
     """Decode a scanned backup: seeded Base58 -> Reed-Solomon -> AES."""
     with open(input_path, "r", encoding="utf-8", errors="replace") as fh:
         raw = fh.read()
+    _recover(raw, seed, password, output_path)
+
+
+@main.command()
+@click.option("-i", "--image", "image_path", required=True,
+              type=click.Path(exists=True, dir_okay=False),
+              help="Path to the photographed or scanned backup image.")
+@click.option("-o", "--output", "output_path", required=True,
+              type=click.Path(dir_okay=False, writable=True),
+              help="Path to save the decrypted file.")
+@click.option("-p", "--password", prompt=True, hide_input=True,
+              help="Password for AES decryption.")
+@click.option("-s", "--seed", required=True, help="Seed for the Base58 dictionary shuffle.")
+def scan(image_path, output_path, password, seed):
+    """OCR a photographed backup and decode it in one step."""
+    from . import ocr  # deferred: keeps cv2's import cost out of encode/decode
+
+    try:
+        raw = ocr.scan_image(image_path)
+    except ocr.OCRError as exc:
+        raise click.ClickException(str(exc)) from exc
+    _recover(raw, seed, password, output_path)
+
+
+def _recover(raw: str, seed: str, password: str, output_path: str) -> None:
+    """Shared tail of the pipeline: paper text -> Base58 -> ECC -> AES -> file."""
     try:
         text = paper.parse_paper(raw)
         data, erasures = base58_custom.decode(text, seed)

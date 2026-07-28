@@ -16,7 +16,9 @@ NakedMoleRat solves this using a strict three-layer pipeline:
 3. **Transport** — the payload is encoded with a deterministically shuffled,
    homoglyph-free Base58 alphabet (shuffled via HKDF-SHA256 from your seed
    string). Each byte becomes exactly two characters, so one damaged
-   character damages only one byte.
+   character damages only one byte. A per-byte rotation offset, drawn from a
+   seed-keyed SHA-256 stream, spins both characters through the dictionary so
+   the printed page shows no repeating byte-boundary pattern.
 4. **Paper layout** — 12 groups of 5 characters per line (75 printed
    columns), each line prefixed with its line number. The decoder
    reassembles the stream by line label, so a line the scanner skips or
@@ -35,7 +37,18 @@ nakedmolerat encode -i secret.key -o backup.txt -p "correct horse" -s "my-seed"
 
 # later, after OCR-scanning the printout back to scan.txt:
 nakedmolerat decode -i scan.txt -o recovered.key -p "correct horse" -s "my-seed"
+
+# or skip the external OCR step entirely and decode straight from a photo
+# (requires the tesseract binary: brew install tesseract)
+nakedmolerat scan -i photo.jpg -o recovered.key -p "correct horse" -s "my-seed"
 ```
+
+The `scan` command grayscales the image, applies a Gaussian adaptive
+threshold to erase shadows and uneven lighting, then runs Tesseract locked
+to our exact character set (`--psm 6` plus a whitelist) so it can never
+hallucinate punctuation or homoglyphs. The OCR text then flows through the
+same label-aware reassembly as `decode`, so dropped lines in a bad photo are
+recovered as erasures.
 
 You need **both** the password and the seed to recover the data. Omit `-p`
 to be prompted securely instead of putting the password in shell history.

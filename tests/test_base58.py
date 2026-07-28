@@ -51,6 +51,30 @@ def test_invalid_char_reported_as_erasure():
     assert decoded[:3] == data[:3] and decoded[4:] == data[4:]
 
 
+def test_rotation_masks_byte_boundary_pattern():
+    """Without rotation the high digit of every pair uses only 5 symbols
+    (256 < 5*58), printing a repeating vertical pattern. Rotation must
+    spread it across most of the alphabet while round-tripping exactly."""
+    rng = random.Random(2024)
+    data = bytes(rng.randrange(256) for _ in range(512))
+    text = base58_custom.encode(data, "rotation-seed")
+    high_digit_chars = set(text[0::2])
+    assert len(high_digit_chars) > 40  # was exactly <= 5 before rotation
+    decoded, erasures = base58_custom.decode(text, "rotation-seed")
+    assert decoded == data
+    assert erasures == []
+
+
+def test_rotation_is_deterministic():
+    data = b"stable output matters for paper"
+    assert base58_custom.encode(data, "s") == base58_custom.encode(data, "s")
+    offsets = base58_custom._rotation_offsets("s")
+    sample = [next(offsets) for _ in range(1000)]
+    assert all(0 <= o < 58 for o in sample)
+    fresh = base58_custom._rotation_offsets("s")  # each generator restarts at 0
+    assert [next(fresh) for _ in range(1000)] == sample
+
+
 def test_odd_length_rejected():
     with pytest.raises(base58_custom.Base58Error):
         base58_custom.decode("abc", "s")
