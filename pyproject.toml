@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "nakedmolerat"
-version = "0.2.0"
+version = "0.2.1"
 description = "OCR-friendly, error-corrected, encrypted paper backups for sensitive data"
 readme = "README.md"
 license = "MIT"

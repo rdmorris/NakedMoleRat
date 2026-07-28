@@ -29,9 +29,12 @@ class PaperError(Exception):
 def format_paper(text: str) -> str:
     n_lines = max(1, math.ceil(len(text) / CHARS_PER_LINE))
     width = len(str(n_lines))
+    # "chars"/"rows" use only Base58-safe letters, so the scan command's OCR
+    # whitelist can reproduce this line ("lines" contains 'l', which Base58
+    # excludes and Tesseract is therefore forbidden from emitting).
     header = (
         "# NakedMoleRat v1 paper backup -- print in a monospaced font\n"
-        f"# chars={len(text)} lines={n_lines}\n"
+        f"# chars={len(text)} rows={n_lines}\n"
         "# Recover: nakedmolerat decode -i <file> -o <out> -p <password> -s <seed>\n"
     )
     lines = []
@@ -42,7 +45,9 @@ def format_paper(text: str) -> str:
     return header + "\n".join(lines) + "\n"
 
 
-_META_RE = re.compile(r"#\s*chars=(\d+)\s+lines=(\d+)")
+# Lenient: OCR may drop the leading '#' or squeeze whitespace, and pages
+# printed before v0.2.1 say "lines=" instead of "rows="
+_META_RE = re.compile(r"chars\s*=\s*(\d+)\s*(?:rows|lines|ines)\s*=\s*(\d+)")
 # Lenient separator: OCR often reads ':' as ';', '.', or ','
 _LINE_RE = re.compile(r"^\s*(\d{1,6})\s*[:;.,]\s*(.*)$")
 
@@ -59,10 +64,11 @@ def parse_paper(raw: str) -> str:
         stripped = line.strip()
         if not stripped:
             continue
+        meta = _META_RE.search(stripped)
+        if meta:
+            total_chars, total_lines = int(meta.group(1)), int(meta.group(2))
+            continue
         if stripped.startswith("#"):
-            meta = _META_RE.search(stripped)
-            if meta:
-                total_chars, total_lines = int(meta.group(1)), int(meta.group(2))
             continue
         match = _LINE_RE.match(line)
         if not match:

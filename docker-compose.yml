@@ -1,0 +1,24 @@
+services:
+  # Self-hosted copy of the web app: docker compose up -d web
+  # then open http://localhost:8080
+  web:
+    build:
+      context: .
+      target: web
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
+  # One-shot CLI runs against files in the current directory:
+  #   docker compose run --rm cli encode -i secret.txt -o paper.txt -s my-seed
+  #   docker compose run --rm cli scan -i photo.jpg -o out.bin -s my-seed
+  # (omit -p to be prompted for the password inside the container)
+  cli:
+    build:
+      context: .
+      target: cli
+    profiles: ["cli"]
+    volumes:
+      - ./:/work
+    stdin_open: true
+    tty: true

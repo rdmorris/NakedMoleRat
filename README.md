@@ -87,6 +87,24 @@ npm run dev    # local dev server
 npm test       # vitest suite incl. Python-interop fixtures
 ```
 
+## Docker
+
+Everything is wrapped in a multi-stage [Dockerfile](Dockerfile) with two
+targets, wired together by [docker-compose.yml](docker-compose.yml):
+
+```bash
+# self-host the web app at http://localhost:8080
+docker compose up -d web
+
+# run the CLI against files in the current directory
+# (tesseract is baked in, so `scan` works out of the box)
+docker compose run --rm cli encode -i secret.txt -o paper.txt -s my-seed
+docker compose run --rm cli scan -i photo.jpg -o recovered.bin -s my-seed
+```
+
+Omit `-p` to be prompted for the password inside the container instead of
+leaving it in shell history.
+
 ## Development
 
 ```bash

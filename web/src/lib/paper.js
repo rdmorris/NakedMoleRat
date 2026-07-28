@@ -12,9 +12,11 @@ export class PaperError extends Error {}
 export function formatPaper(text) {
   const nLines = Math.max(1, Math.ceil(text.length / CHARS_PER_LINE));
   const width = String(nLines).length;
+  // "chars"/"rows" use only Base58-safe letters so the CLI's OCR whitelist
+  // can reproduce this line ("lines" contains 'l', excluded from Base58)
   const header =
     '# NakedMoleRat v1 paper backup -- print in a monospaced font\n' +
-    `# chars=${text.length} lines=${nLines}\n` +
+    `# chars=${text.length} rows=${nLines}\n` +
     '# Recover: nakedmolerat decode -i <file> -o <out> -p <password> -s <seed>\n';
   const lines = [];
   for (let i = 0; i < nLines; i++) {
@@ -28,7 +30,8 @@ export function formatPaper(text) {
   return header + lines.join('\n') + '\n';
 }
 
-const META_RE = /#\s*chars=(\d+)\s+lines=(\d+)/;
+// Lenient: OCR may drop the '#' or squeeze whitespace; pre-v0.2.1 pages say "lines="
+const META_RE = /chars\s*=\s*(\d+)\s*(?:rows|lines|ines)\s*=\s*(\d+)/;
 const LINE_RE = /^\s*(\d{1,6})\s*[:;.,]\s*(.*)$/; // lenient: OCR mangles ':'
 
 export function parsePaper(raw) {
@@ -38,14 +41,13 @@ export function parsePaper(raw) {
   for (const line of raw.split('\n')) {
     const stripped = line.trim();
     if (!stripped) continue;
-    if (stripped.startsWith('#')) {
-      const meta = stripped.match(META_RE);
-      if (meta) {
-        totalChars = parseInt(meta[1], 10);
-        totalLines = parseInt(meta[2], 10);
-      }
+    const meta = stripped.match(META_RE);
+    if (meta) {
+      totalChars = parseInt(meta[1], 10);
+      totalLines = parseInt(meta[2], 10);
       continue;
     }
+    if (stripped.startsWith('#')) continue;
     const match = line.match(LINE_RE);
     if (!match) continue; // unreadable label: the line's span stays erased
     const idx = parseInt(match[1], 10);
