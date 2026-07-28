@@ -65,6 +65,23 @@ to be prompted securely instead of putting the password in shell history.
 - Keep the `#` header lines: they record the exact character count, which
   lets the decoder recover even when the *last* line of the scan is lost.
 
+## Web app
+
+`web/` contains a single-page Svelte app implementing the exact same
+pipeline fully client-side — WebCrypto for AES-256-GCM/PBKDF2/HKDF and a
+byte-compatible JavaScript port of the Reed-Solomon and seeded-Base58
+layers. Backups made by the CLI decode in the browser and vice versa
+(proven by an interop test against a Python-generated fixture). No data
+ever leaves the page, so it can be hosted statically; pushes to `main`
+deploy it to GitHub Pages via `.github/workflows/pages.yml`.
+
+```bash
+cd web
+npm install
+npm run dev    # local dev server
+npm test       # vitest suite incl. Python-interop fixtures
+```
+
 ## Development
 
 ```bash
