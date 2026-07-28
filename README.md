@@ -53,6 +53,11 @@ recovered as erasures.
 You need **both** the password and the seed to recover the data. Omit `-p`
 to be prompted securely instead of putting the password in shell history.
 
+See [OPSEC.md](OPSEC.md) for step-by-step deployment playbooks — estate
+continuity with a lawyer and safe deposit box, cold-wallet seed storage,
+and password-manager emergency kits — plus printing hygiene and the
+three-artifact distribution rule.
+
 ## Printing tips
 
 - **Use a monospaced font** (Courier New, Consolas, Roboto Mono) at 12pt or
